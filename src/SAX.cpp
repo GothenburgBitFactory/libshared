@@ -344,6 +344,7 @@ bool json::SAX::isNumber (const std::string& input, std::string::size_type& curs
     // Does it fit in a long?
     std::string combined = integerPart + fractionalPart + exponentPart;
     char* end;
+    errno = 0;
     long longValue = strtol (combined.c_str (), &end, 10);
     if (! *end && errno != ERANGE)
     {
@@ -352,6 +353,7 @@ bool json::SAX::isNumber (const std::string& input, std::string::size_type& curs
     }
 
     // Does it fit in an unsigned long?
+    errno = 0;
     unsigned long ulongValue = strtoul (combined.c_str (), &end, 10);
     if (! *end && errno != ERANGE)
     {
