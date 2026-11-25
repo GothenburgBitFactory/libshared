@@ -30,9 +30,7 @@
 #include <filesystem>
 #include <string>
 #include <test.h>
-#ifdef __MSYS__
 #include <unistd.h>
-#endif
 
 int main (int, char**)
 {
