@@ -41,10 +41,10 @@
 //         xxxx
 //         \uxxxx
 //         U+xxxx
-unsigned int utf8_codepoint (const std::string& input)
+char32_t utf8_codepoint (const std::string& input)
 {
-  unsigned int codepoint = 0;
-  int length = input.length ();
+  char32_t codepoint = 0;
+  auto length = input.length ();
 
   // U+xxxx, \uxxxx
   if (length >= 6 &&
@@ -71,7 +71,7 @@ unsigned int utf8_codepoint (const std::string& input)
 // Iterates along a UTF8 string.
 //   - argument i counts bytes advanced through the string
 //   - returns the next character
-unsigned int utf8_next_char (const std::string& input, std::string::size_type& i)
+char32_t utf8_next_char (const std::string& input, std::string::size_type& i)
 {
   // Try to recognize end of string without checking length on every call.
   if (input[i] == '\0') {
@@ -84,39 +84,39 @@ unsigned int utf8_next_char (const std::string& input, std::string::size_type& i
   }
 
   // How many bytes in the sequence?
-  int length = utf8_sequence (input[i]);
+  auto length = utf8_sequence (input[i]);
   i += length;
 
   // 0xxxxxxx -> 0xxxxxxx
   if (length == 1)
-    return input[i - 1];
+    return static_cast<unsigned char>(input[i - 1]);
 
   // 110yyyyy 10xxxxxx -> 00000yyy yyxxxxxx
   if (length == 2)
-    return ((input[i - 2] & 0x1F) << 6) +
-            (input[i - 1] & 0x3F);
+    return ((static_cast<unsigned char>(input[i - 2]) & 0x1F) << 6) +
+            (static_cast<unsigned char>(input[i - 1]) & 0x3F);
 
   // 1110zzzz 10yyyyyy 10xxxxxx -> zzzzyyyy yyxxxxxx
   if (length == 3)
-    return ((input[i - 3] & 0xF)  << 12) +
-           ((input[i - 2] & 0x3F) <<  6) +
-            (input[i - 1] & 0x3F);
+    return ((static_cast<unsigned char>(input[i - 3]) & 0xF)  << 12) +
+           ((static_cast<unsigned char>(input[i - 2]) & 0x3F) <<  6) +
+            (static_cast<unsigned char>(input[i - 1]) & 0x3F);
 
   // 11110www 10zzzzzz 10yyyyyy 10xxxxxx -> 000wwwzz zzzzyyyy yyxxxxxx
   if (length == 4)
-    return ((input[i - 4] & 0x7)  << 18) +
-           ((input[i - 3] & 0x3F) << 12) +
-           ((input[i - 2] & 0x3F) <<  6) +
-            (input[i - 1] & 0x3F);
+    return ((static_cast<unsigned char>(input[i - 4]) & 0x7)  << 18) +
+           ((static_cast<unsigned char>(input[i - 3]) & 0x3F) << 12) +
+           ((static_cast<unsigned char>(input[i - 2]) & 0x3F) <<  6) +
+            (static_cast<unsigned char>(input[i - 1]) & 0x3F);
 
   // Default: pretend as though it's a single character.
   // TODO Or should this throw?
-  return input[i - 1];
+  return static_cast<unsigned char>(input[i - 1]);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // http://en.wikipedia.org/wiki/UTF-8
-std::string utf8_character (unsigned int codepoint)
+std::string utf8_character (char32_t codepoint)
 {
   char sequence[5] {};
 
@@ -154,8 +154,10 @@ std::string utf8_character (unsigned int codepoint)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-int utf8_sequence (unsigned int character)
+std::size_t utf8_sequence (char lead)
 {
+  const auto character = static_cast<unsigned char>(lead);
+
   if ((character & 0xE0) == 0xC0)
     return 2;
 
@@ -170,18 +172,18 @@ int utf8_sequence (unsigned int character)
 
 ////////////////////////////////////////////////////////////////////////////////
 // Length of a string in characters.
-unsigned int utf8_length (const std::string& str)
+std::size_t utf8_length (const std::string& str)
 {
-  int byteLength = str.length ();
-  int charLength = byteLength;
+  auto byteLength = str.length ();
+  auto charLength = byteLength;
   const char* data = str.data ();
 
   // Decrement the number of bytes for each byte that matches 0b10??????
   // this way only the first byte of any utf8 sequence is counted.
-  for (int i = 0; i < byteLength; i++)
+  for (std::size_t i = 0; i < byteLength; i++)
   {
     // Extract the first two bits and check whether they are 10
-    if ((data[i] & 0xC0) == 0x80)
+    if ((static_cast<unsigned char>(data[i]) & 0xC0) == 0x80)
       charLength--;
   }
 
@@ -190,36 +192,31 @@ unsigned int utf8_length (const std::string& str)
 
 ////////////////////////////////////////////////////////////////////////////////
 // Width of a string in character cells.
-unsigned int utf8_width (const std::string& str)
+std::size_t utf8_width (const std::string& str)
 {
-  unsigned int length = 0;
+  std::size_t length = 0;
   std::string::size_type i = 0;
-  unsigned int c;
+  char32_t c;
   while ((c = utf8_next_char (str, i)))
   {
-    // Control characters, and more especially newline characters, make
-    // mk_wcwidth() return -1.  Ignore that, thereby "adding zero" to length.
-    // Since control characters are not displayed in reports, this is a valid
-    // choice.
-    int l = mk_wcwidth (c);
-    if (l != -1)
-      length += l;
+    // mk_wcwidth() counts control characters, including newlines, as zero columns.
+    length += mk_wcwidth (c);
   }
 
   return length;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-unsigned int utf8_text_length (const std::string& str)
+std::size_t utf8_text_length (const std::string& str)
 {
-  int byteLength = str.length ();
-  int charLength = byteLength;
+  auto byteLength = str.length ();
+  auto charLength = byteLength;
   const char* data = str.data ();
   bool in_color = false;
 
   // Decrement the number of bytes for each byte that matches 0b10??????
   // this way only the first byte of any utf8 sequence is counted.
-  for (int i = 0; i < byteLength; i++)
+  for (std::size_t i = 0; i < byteLength; i++)
   {
     if (in_color)
     {
@@ -238,7 +235,7 @@ unsigned int utf8_text_length (const std::string& str)
       else
       {
         // Extract the first two bits and check whether they are 10
-        if ((data[i] & 0xC0) == 0x80)
+        if ((static_cast<unsigned char>(data[i]) & 0xC0) == 0x80)
           --charLength;
       }
     }
@@ -248,13 +245,13 @@ unsigned int utf8_text_length (const std::string& str)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-unsigned int utf8_text_width (const std::string& str)
+std::size_t utf8_text_width (const std::string& str)
 {
   bool in_color = false;
 
-  unsigned int length = 0;
+  std::size_t length = 0;
   std::string::size_type i = 0;
-  unsigned int c;
+  char32_t c;
   while ((c = utf8_next_char (str, i)))
   {
     if (in_color)
@@ -276,19 +273,19 @@ unsigned int utf8_text_width (const std::string& str)
 ////////////////////////////////////////////////////////////////////////////////
 std::string utf8_substr (
   const std::string& input,
-  unsigned int start,
-  unsigned int length /* = 0 */)
+  std::size_t start,
+  std::size_t length /* = 0 */)
 {
   // Find the starting index.
   std::string::size_type index_start = 0;
-  for (unsigned int i = 0; i < start; i++)
+  for (std::size_t i = 0; i < start; i++)
     utf8_next_char (input, index_start);
 
   std::string result;
   if (length)
   {
     std::string::size_type index_end = index_start;
-    for (unsigned int i = 0; i < length; i++)
+    for (std::size_t i = 0; i < length; i++)
       utf8_next_char (input, index_end);
 
     result = input.substr (index_start, index_end - index_start);
@@ -302,19 +299,18 @@ std::string utf8_substr (
 ////////////////////////////////////////////////////////////////////////////////
 // Truncate a UTF-8 string to fit within a target display width.
 // Unlike substr which counts characters, this counts display columns.
-const std::string utf8_truncate_to_width (
+std::string utf8_truncate_to_width (
   const std::string& input,
-  unsigned int target_width)
+  std::size_t target_width)
 {
-  unsigned int current_width = 0;
+  std::size_t current_width = 0;
   std::string::size_type i = 0;
   std::string::size_type last_safe = 0;
-  unsigned int c;
+  char32_t c;
 
   while ((c = utf8_next_char (input, i)))
   {
-    int w = mk_wcwidth (c);
-    if (w < 0) w = 0;
+    std::size_t w = mk_wcwidth (c);
     if (current_width + w > target_width)
       break;
     current_width += w;
@@ -325,12 +321,12 @@ const std::string utf8_truncate_to_width (
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-int mk_wcwidth(wchar_t ucs)
+std::size_t mk_wcwidth(char32_t ucs)
 {
     int width = widechar_wcwidth (ucs);
 
     if (width >= 0)
-      return width;
+      return static_cast<std::size_t>(width);
 
     // Interpret widened characters as 2 chars
     if (width == widechar_widened_in_9)

@@ -46,22 +46,22 @@
 #include <windows.h>
 #endif
 
-static const int MAX_CHAR_DISPLAY_WIDTH = 2;
+static const std::size_t MAX_CHAR_DISPLAY_WIDTH = 2;
 static const std::string DEFAULT_SURROGATE_STR = ".";
 // NOTE: HYPHENATION_STR should be a UTF-8 string with total display width exactly 1.
 static const std::string HYPHENATION_STR = "-";
 
 // Replaces a Unicode character in UTF-8 encoding at byte index (i) in the byte string (input)
-// with the byte string (subst). Returns the byte index of the character following the substituted
-// one, after the substitution.
-static unsigned int utf8ReplaceChar (
+// with the byte string (subst) and advances (i) to the following byte position.
+// Returns the original code point, or zero if the decoder returns zero.
+static char32_t utf8ReplaceChar (
   std::string& input, std::string::size_type& i, const std::string& subst)
 {
   std::string::size_type old_i = i;
 
-  int ch = utf8_next_char (input, i);
+  const char32_t ch = utf8_next_char (input, i);
   if (ch == 0)
-    return 0;
+    return ch;
 
   input.replace (old_i, i - old_i, subst);
   i = old_i + subst.size ();  // byte index of next code point, post-substitution
@@ -90,13 +90,13 @@ static std::string rangeSubstr (const std::string& s, std::string::size_type beg
 
 // Returns true if and only if the byte string (text), which is assumed to contain a valid
 // UTF-8 string, contains a Unicode character with display width greater than (width).
-static bool containsTooWideChars (const std::string& text, int width)
+static bool containsTooWideChars (const std::string& text, std::size_t width)
 {
   std::string::size_type byte_i = 0;
 
   while (byte_i < text.size ())
   {
-    int ch = utf8_next_char (text, byte_i);
+    char32_t ch = utf8_next_char (text, byte_i);
 
     if (mk_wcwidth (ch) > width)
       return true;
@@ -107,19 +107,19 @@ static bool containsTooWideChars (const std::string& text, int width)
 
 // Replaces all Unicode characters with display width greater than (width) in the byte string (text),
 // which is assumed to contain a valid UTF-8 string, with the byte string (surrogate).
-static void replaceTooWideChars (std::string& text, int width, const std::string& surrogate)
+static void replaceTooWideChars (std::string& text, std::size_t width, const std::string& surrogate)
 {
   std::string::size_type byte_i = 0;
 
   while (byte_i < text.size ())
   {
     std::string::size_type old_byte_i = byte_i;
-    int ch = utf8_next_char (text, byte_i);
+    char32_t ch = utf8_next_char (text, byte_i);
 
     if (mk_wcwidth (ch) > width)
     {
       byte_i = old_byte_i;  // Rewind (byte_i) by one code point.
-      utf8ReplaceChar (text, byte_i, surrogate);
+      (void) utf8ReplaceChar (text, byte_i, surrogate);
     }
   }
 }
@@ -131,7 +131,7 @@ static void replaceTooWideChars (std::string& text, int width, const std::string
 // in (text).
 static void getUtf8CharAt (
   const std::string& s, const std::vector<std::string::size_type>& ch_byte_indexes,
-  unsigned int ch_index, unsigned int& ch, int& ch_width)
+  std::size_t ch_index, char32_t& ch, std::size_t& ch_width)
 {
   std::string::size_type ch_byte_index = ch_byte_indexes[ch_index];
   ch = utf8_next_char (s, ch_byte_index);
@@ -142,9 +142,9 @@ static bool extractLine (
   std::string& line,
   const std::string& text,
   const std::vector<std::string::size_type>& ch_byte_indexes,
-  int width,
+  std::size_t width,
   bool hyphenate,
-  unsigned int& ch_index)
+  std::size_t& ch_index)
 {
   auto text_len_utf8 = ch_byte_indexes.size ();  // length of (text) in Unicode characters
 
@@ -152,29 +152,29 @@ static bool extractLine (
     return false;
 
   // code point index (CPI) of first (non-whitespace) character on current line
-  unsigned int line_start_ch_i = ch_index;
-  unsigned int prev_word_end_ch_i = text_len_utf8;  // CPI of most recently encountered word ending
-  unsigned int prev_ws_start_ch_i = text_len_utf8;  // CPI of start of ongoing run of whitespace
+  auto line_start_ch_i = ch_index;
+  auto prev_word_end_ch_i = text_len_utf8;  // CPI of most recently encountered word ending
+  auto prev_ws_start_ch_i = text_len_utf8;  // CPI of start of ongoing run of whitespace
   // CPIs of the two positive-width characters most recently added to the output line,
   // relevant for hyphenation
-  unsigned int prev_pos_w_ch_i = text_len_utf8;
-  unsigned int prev_prev_pos_w_ch_i = text_len_utf8;
-  unsigned int ch_i = line_start_ch_i;  // CPI of current character
-  unsigned int ch = 0;  // Unicode code point of current character
-  int line_width = 0;  // accumulated display width of current line
+  auto prev_pos_w_ch_i = text_len_utf8;
+  auto prev_prev_pos_w_ch_i = text_len_utf8;
+  auto ch_i = line_start_ch_i;  // CPI of current character
+  char32_t ch = 0;  // Unicode code point of current character
+  std::size_t line_width = 0;  // accumulated display width of current line
 
   while (ch_i < text_len_utf8)
   {
     // Step 0: Fetch the current Unicode character and determine its display width.
-    unsigned int prev_ch = ch;
-    int ch_width;
+    char32_t prev_ch = ch;
+    std::size_t ch_width;
     getUtf8CharAt (text, ch_byte_indexes, ch_i, ch, ch_width);
 
     // Step 1: Inspect the current character and update cursor variables.
     if (ch == '\0' || ch == '\n')  // mandatory line break
     {
       // Strip any run of whitespace at end of line.
-      unsigned int line_end_ch_i = (prev_ws_start_ch_i < text_len_utf8) ? prev_ws_start_ch_i : ch_i;
+      auto line_end_ch_i = (prev_ws_start_ch_i < text_len_utf8) ? prev_ws_start_ch_i : ch_i;
       line = rangeSubstr (text, ch_byte_indexes[line_start_ch_i], ch_byte_indexes[line_end_ch_i]);
       ch_index = ch_i + 1U;  // Do not include the line break character in any line.
       return true;
@@ -226,12 +226,12 @@ static bool extractLine (
       // NOTE: There might be enough space left for a hyphen even if there's not enough
       // for the next character.
       bool hyphenation_failure = false;
-      unsigned int hyphen_ch_i = (line_width < width) ? ch_i : prev_pos_w_ch_i;
-      unsigned int hyphen_ch;
-      int hyphen_ch_width;
+      auto hyphen_ch_i = (line_width < width) ? ch_i : prev_pos_w_ch_i;
+      char32_t hyphen_ch;
+      std::size_t hyphen_ch_width;
       getUtf8CharAt (text, ch_byte_indexes, hyphen_ch_i, hyphen_ch, hyphen_ch_width);
 
-      if (hyphen_ch_i == ch_i || line_width - hyphen_ch_width > 0) {
+      if (hyphen_ch_i == ch_i || line_width > hyphen_ch_width) {
         // ISSUE: Some cumbersome logic to detect initial whitespace followed by a single
         // non-whitespace positive-width character.
         if (hyphen_ch_i == prev_pos_w_ch_i)
@@ -283,7 +283,7 @@ static bool extractLine (
 void wrapText (
   std::vector <std::string>& lines,
   const std::string& text,
-  const int width,
+  std::size_t width,
   bool hyphenate)
 {
   // Pre-process the input string.
@@ -302,7 +302,7 @@ void wrapText (
 
   // Extract lines of wrapped text.
   std::string line;
-  unsigned int ch_index = 0;
+  std::size_t ch_index = 0;
   while (extractLine (line, *text_ptr, ch_byte_indexes, width, hyphenate, ch_index))
     lines.push_back (line);
 }
@@ -359,7 +359,7 @@ std::string join (
 {
   std::stringstream s;
   auto size = items.size ();
-  for (unsigned int i = 0; i < size; ++i)
+  for (std::size_t i = 0; i < size; ++i)
   {
     if (i)
       s << separator;
@@ -377,7 +377,7 @@ std::string join (
 {
   std::stringstream s;
   auto size = items.size ();
-  for (unsigned int i = 0; i < size; ++i)
+  for (std::size_t i = 0; i < size; ++i)
   {
     if (i)
       s << separator;
@@ -444,12 +444,12 @@ std::string rtrim (const std::string& input, const std::string& edible)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-int longestWord (const std::string& input)
+std::size_t longestWord (const std::string& input)
 {
-  int longest = 0;
-  int length = 0;
+  std::size_t longest = 0;
+  std::size_t length = 0;
   std::string::size_type i = 0;
-  int character;
+  char32_t character;
 
   while ((character = utf8_next_char (input, i)))
   {
@@ -471,12 +471,12 @@ int longestWord (const std::string& input)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-int longestLine (const std::string& input)
+std::size_t longestLine (const std::string& input)
 {
-  int longest = 0;
-  int length = 0;
+  std::size_t longest = 0;
+  std::size_t length = 0;
   std::string::size_type i = 0;
-  int character;
+  char32_t character;
 
   while ((character = utf8_next_char (input, i)))
   {
@@ -511,9 +511,9 @@ int longestLine (const std::string& input)
 bool extractLine (
   std::string& line,
   const std::string& text,
-  int width,
+  std::size_t width,
   bool hyphenate,
-  unsigned int& offset,
+  std::size_t& offset,
   char surrogate)
 {
   // Pre-process the input string.
@@ -535,7 +535,7 @@ bool extractLine (
   if (find_res == ch_byte_indexes.end ())  // (offset) is not a valid character byte index.
     return false;
 
-  unsigned int ch_index = find_res - ch_byte_indexes.begin ();
+  auto ch_index = static_cast<std::size_t>(find_res - ch_byte_indexes.begin ());
 
   // Extract a line of wrapped text.
   bool res = extractLine (line, *text_ptr, ch_byte_indexes, width, hyphenate, ch_index);
@@ -567,7 +567,7 @@ bool compare (
 bool closeEnough (
   const std::string& reference,
   const std::string& attempt,
-  unsigned int minLength /* = 0 */)
+  std::size_t minLength /* = 0 */)
 {
   // An exact match is accepted first.
   if (compare (reference, attempt, false))
@@ -582,11 +582,11 @@ bool closeEnough (
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-int matchLength (
+std::size_t matchLength (
   const std::string& left,
   const std::string& right)
 {
-  int pos = 0;
+  std::size_t pos = 0;
   while (left[pos] &&
          right[pos] &&
          left[pos] == right[pos])
@@ -676,16 +676,16 @@ std::string upperCaseFirst (const std::string& input)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-int autoComplete (
+std::size_t autoComplete (
   const std::string& partial,
   const std::vector<std::string>& list,
   std::vector<std::string>& matches,
-  int minimum/* = 1*/)
+  std::size_t minimum/* = 1*/)
 {
   matches.clear ();
 
   // Handle trivial case.
-  unsigned int length = partial.length ();
+  auto length = partial.length ();
   if (length)
   {
     for (auto& item : list)
@@ -700,7 +700,7 @@ int autoComplete (
       }
 
       // Maintain a list of partial matches.
-      else if (length >= (unsigned) minimum &&
+      else if (length >= minimum &&
                length <= item.length ()     &&
                partial == item.substr (0, length))
         matches.push_back (item);
