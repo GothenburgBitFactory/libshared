@@ -33,10 +33,10 @@
 #include <vector>
 
 // shared.cpp, Non-UTF-8 aware.
-void wrapText (std::vector <std::string>&, const std::string&, const int, bool);
-int longestWord (const std::string&);
-int longestLine (const std::string&);
-bool extractLine (std::string&, const std::string&, int, bool, unsigned int&, char = '.');
+void wrapText (std::vector <std::string>&, const std::string&, std::size_t, bool);
+std::size_t longestWord (const std::string&);
+std::size_t longestLine (const std::string&);
+bool extractLine (std::string&, const std::string&, std::size_t, bool, std::size_t&, char = '.');
 std::vector <std::string> split (const std::string&, const char);
 std::vector <std::string> split (const std::string&);
 std::string join (const std::string&, const std::vector<int>&);
@@ -46,8 +46,8 @@ std::string trim (const std::string&, const std::string& edible = " \t\n\f\r");
 std::string ltrim (const std::string&, const std::string& edible = " \t\n\f\r");
 std::string rtrim (const std::string&, const std::string& edible = " \t\n\f\r");
 bool compare (const std::string&, const std::string&, bool sensitive = true);
-bool closeEnough (const std::string&, const std::string&, unsigned int minLength = 0);
-int matchLength (const std::string&, const std::string&);
+bool closeEnough (const std::string&, const std::string&, std::size_t minLength = 0);
+std::size_t matchLength (const std::string&, const std::string&);
 std::string::size_type find (const std::string&, const std::string&, bool sensitive = true);
 std::string::size_type find (const std::string&, const std::string&, std::string::size_type, bool sensitive = true);
 
@@ -81,7 +81,7 @@ std::string lowerCase (const std::string&);
 std::string upperCase (const std::string&);
 std::string upperCaseFirst (const std::string&);
 
-int autoComplete (const std::string&, const std::vector<std::string>&, std::vector<std::string>&, int minimum = 1);
+std::size_t autoComplete (const std::string&, const std::vector<std::string>&, std::vector<std::string>&, std::size_t minimum = 1u);
 bool confirm (const std::string&);
 
 int execute (const std::string&, const std::vector <std::string>&, const std::string&, std::string&);

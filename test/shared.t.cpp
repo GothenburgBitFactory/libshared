@@ -156,7 +156,7 @@ int main (int, char**)
 
   // void extractLine (std::string& text, std::string& line, int length, bool hyphenate, unsigned int& offset)
   text = "This ☺ is a test of utf8 line extraction.";
-  unsigned int offset = 0;
+  std::size_t offset = 0;
   std::string line;
   extractLine (line, text, 7, true, offset);
   t.is (line, "This ☺", "extractLine 7 'This ☺ is a test of utf8 line extraction.' -> 'This ☺'");
@@ -194,14 +194,14 @@ int main (int, char**)
   offset = 3;
   t.ok (extractLine(line, text, 10, true, offset), "extractLine succeeds at trailing newline");
   t.is (line, "", "recognized newline as a line ending");
-  t.is (offset, 4, "incremented offset");
+  t.is (offset, 4u, "incremented offset");
 
   text = std::string("abc\0", 4);
   offset = 3;
   t.is (text.length(), (size_t)4, "trailing NUL included in string length");
   t.ok (extractLine(line, text, 10, true, offset), "extractLine succeeds at NUL");
   t.is (line, "", "recognized NUL as a line ending");
-  t.is (offset, 4, "incremented ofset");
+  t.is (offset, 4u, "incremented ofset");
 
 /*
   TODO Resolve above against below, from Taskwarrior 2.6.0
@@ -359,15 +359,15 @@ int main (int, char**)
                                     "rtrim ' \t\r\f\nfoo\n\f\r\t ' --> ' \\t\\r\\f\\nfoo'");
 
   // int longestWord (const std::string&)
-  t.is (longestWord ("    "),                   0, "longestWord (    ) --> 0");
-  t.is (longestWord ("this is a test"),         4, "longestWord (this is a test) --> 4");
-  t.is (longestWord ("this is a better test"),  6, "longestWord (this is a better test) --> 6");
-  t.is (longestWord ("house Çirçös clown"),     6, "longestWord (Çirçös) --> 6");
+  t.is (longestWord ("    "),                   0u, "longestWord (    ) --> 0");
+  t.is (longestWord ("this is a test"),         4u, "longestWord (this is a test) --> 4");
+  t.is (longestWord ("this is a better test"),  6u, "longestWord (this is a better test) --> 6");
+  t.is (longestWord ("house Çirçös clown"),     6u, "longestWord (Çirçös) --> 6");
 
   // int longestLine (const std::string&)
-  t.is (longestLine ("one two three four"),    18, "longestLine (one two three four) --> 18");
-  t.is (longestLine ("one\ntwo three four"),   14, "longestLine (one\\ntwo three four) --> 14");
-  t.is (longestLine ("one\ntwo\nthree\nfour"),  5, "longestLine (one\\ntwo\\nthree\\nfour) --> 5");
+  t.is (longestLine ("one two three four"),    18u, "longestLine (one two three four) --> 18");
+  t.is (longestLine ("one\ntwo three four"),   14u, "longestLine (one\\ntwo three four) --> 14");
+  t.is (longestLine ("one\ntwo\nthree\nfour"),  5u, "longestLine (one\\ntwo\\nthree\\nfour) --> 5");
 
   // bool compare (const std::string&, const std::string&, bool sensitive = true);
   t.notok (compare ("a", "b"), "compare 'a' : 'b' --> false");
@@ -390,22 +390,22 @@ int main (int, char**)
   t.ok (closeEnough ("foobar", "foo",    3),   "closeEnough foobar == foo,3");
 
   // int matchLength (const std::string&, const std::string&, unsigned int minLength = 0);
-  t.is (matchLength ("",       "foobar"), 0, "matchLength '' == foobar --> 0");
-  t.is (matchLength ("f",      "foobar"), 1, "matchLength f == foobar --> 1");
-  t.is (matchLength ("fo",     "foobar"), 2, "matchLength fo == foobar --> 2");
-  t.is (matchLength ("foo",    "foobar"), 3, "matchLength foo == foobar --> 3");
-  t.is (matchLength ("foob",   "foobar"), 4, "matchLength foob == foobar --> 4");
-  t.is (matchLength ("fooba",  "foobar"), 5, "matchLength fooba == foobar --> 5");
-  t.is (matchLength ("foobar", "foobar"), 6, "matchLength foobar == foobar --> 6");
-  t.is (matchLength ("foobar", "fooba"),  5, "matchLength foobar == fooba --> 5");
-  t.is (matchLength ("foobar", "foob"),   4, "matchLength foobar == foob --> 4");
-  t.is (matchLength ("foobar", "foo"),    3, "matchLength foobar == foo --> 3");
-  t.is (matchLength ("foobar", "fo"),     2, "matchLength foobar == fo --> 2");
-  t.is (matchLength ("foobar", "f"),      1, "matchLength foobar == f --> 1");
-  t.is (matchLength ("foobar", ""),       0, "matchLength foobar == '' --> 0");
+  t.is (matchLength ("",       "foobar"), 0u, "matchLength '' == foobar --> 0");
+  t.is (matchLength ("f",      "foobar"), 1u, "matchLength f == foobar --> 1");
+  t.is (matchLength ("fo",     "foobar"), 2u, "matchLength fo == foobar --> 2");
+  t.is (matchLength ("foo",    "foobar"), 3u, "matchLength foo == foobar --> 3");
+  t.is (matchLength ("foob",   "foobar"), 4u, "matchLength foob == foobar --> 4");
+  t.is (matchLength ("fooba",  "foobar"), 5u, "matchLength fooba == foobar --> 5");
+  t.is (matchLength ("foobar", "foobar"), 6u, "matchLength foobar == foobar --> 6");
+  t.is (matchLength ("foobar", "fooba"),  5u, "matchLength foobar == fooba --> 5");
+  t.is (matchLength ("foobar", "foob"),   4u, "matchLength foobar == foob --> 4");
+  t.is (matchLength ("foobar", "foo"),    3u, "matchLength foobar == foo --> 3");
+  t.is (matchLength ("foobar", "fo"),     2u, "matchLength foobar == fo --> 2");
+  t.is (matchLength ("foobar", "f"),      1u, "matchLength foobar == f --> 1");
+  t.is (matchLength ("foobar", ""),       0u, "matchLength foobar == '' --> 0");
 
-  t.is (matchLength ("foobar", "foodmixer"), 3, "matchLength foobar == foodmixer --> 3");
-  t.is (matchLength ("foodmixer", "foobar"), 3, "matchLength foodmixer == foobar --> 3");
+  t.is (matchLength ("foobar", "foodmixer"), 3u, "matchLength foobar == foodmixer --> 3");
+  t.is (matchLength ("foodmixer", "foobar"), 3u, "matchLength foodmixer == foobar --> 3");
 
   // std::string lowerCase (const std::string&);
   t.is (lowerCase (""),   "",   "lowerCase '' --> ''");
