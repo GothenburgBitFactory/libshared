@@ -444,7 +444,7 @@ bool Packrat::matchIntrinsic (
       b->attribute ("value", format ("{1}", character));
       parseTree->addBranch (b);
 
-      if (_debug > 10)
+      if (_debug > 1)
         std::cout << "trace " << std::string (indent, ' ') << "[32mmatch[0m " << character << "\n";
       if (_debug)
         std::cout << "trace " << pig.dump () << ' ' << token.dump () << "\n";
