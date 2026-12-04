@@ -29,18 +29,18 @@
 
 #include <string>
 
-unsigned int utf8_codepoint (const std::string&);
-unsigned int utf8_next_char (const std::string&, std::string::size_type&);
-std::string utf8_character (unsigned int);
-int utf8_sequence (unsigned int);
-unsigned int utf8_length (const std::string&);
-unsigned int utf8_text_length (const std::string&);
-unsigned int utf8_width (const std::string& str);
-unsigned int utf8_text_width (const std::string&);
-std::string utf8_substr (const std::string&, unsigned int, unsigned int length = 0);
+char32_t utf8_codepoint (const std::string&);
+char32_t utf8_next_char (const std::string&, std::string::size_type&);
+std::string utf8_character (char32_t);
+std::size_t utf8_sequence (char lead);
+std::size_t utf8_length (const std::string&);
+std::size_t utf8_text_length (const std::string&);
+std::size_t utf8_width (const std::string& str);
+std::size_t utf8_text_width (const std::string&);
+std::string utf8_substr (const std::string&, std::size_t, std::size_t length = 0);
 
-const std::string utf8_truncate_to_width (const std::string&, unsigned int target_width);
+std::string utf8_truncate_to_width (const std::string&, std::size_t target_width);
 
-int mk_wcwidth (wchar_t);
+std::size_t mk_wcwidth (char32_t);
 
 #endif
