@@ -62,10 +62,10 @@ int main (int, char**)
   std::vector<int> int_rightOnly;
   listDiff (int_one, int_two, int_leftOnly, int_rightOnly);
   t.is ((int) int_leftOnly.size (), 1, "int (1,2,3) <=> (2,3,4) = 1<-");
-  t.is (int_leftOnly[0], "1",          "int (1,2,3) <=> (2,3,4) = 1<-");
+  t.is (int_leftOnly[0], 1,          "int (1,2,3) <=> (2,3,4) = 1<-");
 
   t.is ((int) int_rightOnly.size (), 1, "int (1,2,3) <=> (2,3,4) = ->4");
-  t.is (int_rightOnly[0], "4",          "int (1,2,3) <=> (2,3,4) = ->4");
+  t.is (int_rightOnly[0], 4,          "int (1,2,3) <=> (2,3,4) = ->4");
 
   // listIntersect
   std::vector <std::string> left  {"a", "b", "c"};
