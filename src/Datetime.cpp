@@ -896,7 +896,7 @@ bool Datetime::parse_date_ext (Pig& pig)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// ±hh[:mm]
+// ±hh[[:]mm]
 bool Datetime::parse_off_ext (Pig& pig)
 {
   auto checkpoint = pig.cursor ();
@@ -920,12 +920,22 @@ bool Datetime::parse_off_ext (Pig& pig)
         }
       }
 
-      _offset = (hour * 3600) + (minute * 60);
-      if (sign == '-')
-        _offset = - _offset;
+      // After a date, the minutes can also be written without the colon.
+      else if (_year)
+        parse_off_minute (pig, minute);
 
       if (! unicodeLatinDigit (pig.peek ()))
+      {
+        _offset = (hour * 3600) + (minute * 60);
+        if (sign == '-')
+          _offset = - _offset;
+
+        // An offset of zero is UTC, not a missing offset.
+        if (_offset == 0)
+          _utc = true;
+
         return true;
+      }
     }
   }
 
@@ -934,7 +944,7 @@ bool Datetime::parse_off_ext (Pig& pig)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// hh:mm[:ss]
+// hh:mm[:ss[.s...]]
 bool Datetime::parse_time_ext (Pig& pig, bool terminated)
 {
   auto checkpoint = pig.cursor ();
@@ -948,7 +958,15 @@ bool Datetime::parse_time_ext (Pig& pig, bool terminated)
     if (pig.skip (':'))
     {
       int second {};
-      if (parse_second (pig, second) &&
+      bool valid = parse_second (pig, second);
+
+      // After a date, skip a fraction of a second to read the 'Z' or offset behind it.
+      auto fraction = pig.cursor ();
+      long long ignored {};
+      if (_year && ! terminated && pig.skip ('.') && ! pig.getDigits (ignored))
+        pig.restoreTo (fraction);
+
+      if (valid &&
           ! unicodeLatinDigit (pig.peek ()) &&
           (! terminated || (pig.peek () != '-' && pig.peek () != '+')))
       {
@@ -1132,8 +1150,9 @@ bool Datetime::parse_time_off (Pig& pig)
 {
   auto checkpoint = pig.cursor ();
 
+  // After a date, the offset can also be written with a colon.
   if (parse_time (pig, false) &&
-      parse_off (pig))
+      ((_year && parse_off_ext (pig)) || parse_off (pig)))
   {
     auto terminator = pig.peek ();
     if (terminator != '-' && ! unicodeLatinDigit (terminator))
@@ -1197,6 +1216,10 @@ bool Datetime::parse_off (Pig& pig)
         _offset = (hour * 3600) + (minute * 60);
         if (sign == '-')
           _offset = - _offset;
+
+        // An offset of zero is UTC, not a missing offset.
+        if (_offset == 0)
+          _utc = true;
 
         return true;
       }

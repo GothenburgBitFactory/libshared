@@ -234,6 +234,23 @@ int main (int, char**)
     testParse (t, "2013-W49T12:34:56Z",        18, year,  0, 49, wks,   0,  0,   hms,     0,  true, utc1+hms  );
     testParse (t, "2013-W49T12:34Z",           15, year,  0, 49, wks,   0,  0,    hm,     0,  true, utc1+hm   );
 
+    testParse (t, "2013-12-06T12:34:56+00:00", 25, year, mo,  0, wks,   0,  6,   hms,     0,  true, utc6+hms  );
+    testParse (t, "2013-12-06T12:34:56-00:00", 25, year, mo,  0, wks,   0,  6,   hms,     0,  true, utc6+hms  );
+    testParse (t, "2013-12-06T12:34+00",       19, year, mo,  0, wks,   0,  6,    hm,     0,  true, utc6+hm   );
+    testParse (t, "2013-12-06T12:34:56+0000",  24, year, mo,  0, wks,   0,  6,   hms,     0,  true, utc6+hms  );
+    testParse (t, "2013-12-06T12:34:56+0130",  24, year, mo,  0, wks,   0,  6,   hms,  5400, false, utc6+hms-5400);
+    testParse (t, "2013-12-06T12:34:56-0130",  24, year, mo,  0, wks,   0,  6,   hms, -5400, false, utc6+hms+5400);
+
+    // Without a 'Z' or a valid offset after it, a fraction is not read.
+    time_t local6_hms = Datetime (year, mo, 6, 12, 34, 56).toEpoch ();
+    testParse (t, "2013-12-06T12:34:56.789",       19, year, mo,  0, wks,   0,  6,   hms,     0, false, local6_hms);
+    testParse (t, "2013-12-06T12:34:56.789+13:00", 19, year, mo,  0, wks,   0,  6,   hms,     0, false, local6_hms);
+    testParse (t, "2013-12-06T12:34:56.789+01:75", 19, year, mo,  0, wks,   0,  6,   hms,     0, false, local6_hms);
+    testParse (t, "2013-12-06T12:34:56.789+0175",  19, year, mo,  0, wks,   0,  6,   hms,     0, false, local6_hms);
+    testParse (t, "2013-12-06T12:34:56.789Z",      24, year, mo,  0, wks,   0,  6,   hms,     0,  true, utc6+hms  );
+    testParse (t, "2013-12-06T12:34:56.789+00:00", 29, year, mo,  0, wks,   0,  6,   hms,     0,  true, utc6+hms  );
+    testParse (t, "2013-12-06T12:34:56.789+01:00", 29, year, mo,  0, wks,   0,  6,   hms,  3600, false, utc6+hms-z);
+
     testParse (t, "2013-12-06T12:34:56+01:00", 25, year, mo,  0, wks,   0,  6,   hms,  3600, false, utc6+hms-z);
     testParse (t, "2013-12-06T12:34:56+01",    22, year, mo,  0, wks,   0,  6,   hms,  3600, false, utc6+hms-z);
     testParse (t, "2013-12-06T12:34:56-01:00", 25, year, mo,  0, wks,   0,  6,   hms, -3600, false, utc6+hms+z);
@@ -372,6 +389,10 @@ int main (int, char**)
     testParse (t, "2013W495T1234Z",            14, year,  0, 49, 5,     0,  0,    hm,     0,  true, utc6+hm   );
     testParse (t, "2013W49T123456Z",           15, year,  0, 49, wks,   0,  0,   hms,     0,  true, utc1+hms  );
     testParse (t, "2013W49T1234Z",             13, year,  0, 49, wks,   0,  0,    hm,     0,  true, utc1+hm   );
+
+    testParse (t, "20131206T123456+0000",      20, year, mo,  0, wks,   0,  6,   hms,     0,  true, utc6+hms  );
+    testParse (t, "20131206T1234+00",          16, year, mo,  0, wks,   0,  6,    hm,     0,  true, utc6+hm   );
+    testParse (t, "20131206T123456+01:30",     21, year, mo,  0, wks,   0,  6,   hms,  5400, false, utc6+hms-5400);
 
     testParse (t, "20131206T123456+0100",      20, year, mo,  0, wks,   0,  6,   hms,  3600, false, utc6+hms-z);
     testParse (t, "20131206T123456+01",        18, year, mo,  0, wks,   0,  6,   hms,  3600, false, utc6+hms-z);
@@ -1267,6 +1288,7 @@ int main (int, char**)
     testParseError (t, "99:00+01:00");
     testParseError (t, "12:60+01:00");
     testParseError (t, "12:99+01:00");
+    testParseError (t, "12:34:56+0100");       // Without a date, the colons have to match.
     testParseError (t, "12:ab+01:00");
     testParseError (t, "ab:12+01:00");
     testParseError (t, "ab:cd+01:00");
