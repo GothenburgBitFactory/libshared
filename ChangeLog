@@ -1,4 +1,33 @@
 master/HEAD
+- #149 Clear errno before strtol/strtoul
+- #144 Packrat: trace <ws> matches at debug level 2
+          (thanks to Terry Golubiewski)
+- #143 PEG: include rule names in validation errors
+          (thanks to Terry Golubiewski)
+- #136 Table: bottom-align mixed-height column headers
+          (thanks to Terry Golubiewski)
+- #137 FS tests: fail when an exception ends the filesystem test
+          (thanks to Terry Golubiewski)
+- #134 Include `<ctime>` in the libshared test header
+          (thanks to Terry Golubiewski)
+- #138 FS: make `Path::operator==` const
+          (thanks to Terry Golubiewski)
+- #140 Termux: support standalone libshared builds and tests
+          (thanks to Terry Golubiewski)
+- #148 Use DEBUG build on Taskwarrior image
+- #147 Propagate exit code from container run
+- #139 FS tests: skip unsupported permission checks on MSYS2
+          (thanks to Terry Golubiewski)
+- #135 Unicode: preserve full code points in display width calculations
+          (thanks to Terry Golubiewski)
+- #146 Fix numeric expectations in list tests
+          (thanks to Terry Golubiewski)
+- #142 Tests: discover and run JSON tests on Python 3
+          (thanks to Terry Golubiewski)
+- #123 Only install library and headers when libshared is built standalone
+          (thanks to Will Shanks)
+- #118 Add 12-hour datetime format parsing
+          (thanks to Hamzah Chaudhry)
 - #125 Re-implemented wrapText() with some flaws fixed
           (thanks to Johan Sarge)
 - #117 Extended Unicode support in Composite, character display width now taken into account
