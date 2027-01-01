@@ -30,7 +30,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 int main (int, char**)
 {
-  UnitTest t (21);
+  UnitTest t (26);
 
   // bool has (const std::string&);
   Configuration c1;
@@ -100,6 +100,28 @@ int main (int, char**)
   Configuration c4;
   c4.load ("config/1.conf", 1, { "config/nest" });
   t.is (c4.get ("hello"), "world", "Configuration::load with search paths");
+
+  // void setBuiltin (const std::string& name, const std::string& contents);
+  Configuration c5;
+  c5.setBuiltin ("missing.conf", "foo=builtin\n");
+  c5.setBuiltin ("3.conf", "hello=builtin\n");
+  c5.parse ("foo=before\ninclude missing.conf\nbar=after\n");
+  t.is (c5.get ("foo"), "builtin", "Configuration::setBuiltin is used if the included file is not found");
+  t.is (c5.get ("bar"), "after",   "Configuration::setBuiltin, lines after the include are parsed");
+  c5.load ("config/1.conf");
+  t.is (c5.get ("hello"), "builtin", "Configuration::setBuiltin is used for an include in a nested file");
+  c5.load ("config/1.conf", 1, { "config/nest" });
+  t.is (c5.get ("hello"), "world", "Configuration::setBuiltin is not used if the included file is found");
+
+  try
+  {
+    c5.parse ("include unknown.conf\n");
+    t.fail ("Configuration::setBuiltin does not affect other names");
+  }
+  catch (const std::string&)
+  {
+    t.pass ("Configuration::setBuiltin does not affect other names");
+  }
 
   return 0;
 }

@@ -48,6 +48,7 @@ public:
     int nest = 1,
     const std::vector <std::string>& search_paths = {},
     const std::string& file_path = {});
+  void setBuiltin (const std::string& name, const std::string& contents);
 
   bool        has            (const std::string&) const;
   std::string get            (const std::string&, bool getFromContext = true) const;
@@ -68,6 +69,7 @@ public:
 private:
   File _original_file {};
   bool _dirty         {false};
+  std::map <std::string, std::string> _builtins {};
 };
 
 #endif
