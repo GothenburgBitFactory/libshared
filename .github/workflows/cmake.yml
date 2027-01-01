@@ -76,4 +76,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: "Test on ${{ matrix.name }}"
-        run: docker compose up ${{ matrix.container }}
+        run: docker compose up --exit-code-from ${{ matrix.container }} ${{ matrix.container }}
