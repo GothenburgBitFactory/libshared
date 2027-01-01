@@ -36,6 +36,34 @@
 #include <unicode.h>
 #include <utf8.h>
 
+#ifdef _WIN32
+#define SECONDS_400Y (146097LL * 86400)
+
+
+// Windows dates do not go farther than 3000.
+// The calendar repeats every 400 years so we add a conversion using date moduly
+// 400 years
+static struct tm* convert (struct tm* (*function) (const time_t*),
+                           const time_t* input)
+{
+  time_t early = *input % SECONDS_400Y;
+  struct tm* t = function (&early);
+  t->tm_year += *input / SECONDS_400Y * 400;
+  return t;
+}
+
+static time_t convert (struct tm* t)
+{
+  int periods = (t->tm_year - 70) / 400;
+  t->tm_year -= periods * 400;
+  return mktime (t) + periods * SECONDS_400Y;
+}
+
+#define localtime(t) convert (localtime, t)
+#define gmtime(t)    convert (gmtime, t)
+#define mktime(t)    convert (t)
+#endif
+
 static std::vector <std::string> dayNames {
   "sunday",
   "monday",
