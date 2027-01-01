@@ -125,6 +125,8 @@ bool unsetVariableInFile (
 // Nested files are now supported, with the following construct:
 //   include /absolute/path/to/file
 //
+// If no such file is found, the contents given to setBuiltin for that name are used.
+//
 void Configuration::load (
   const std::string& file,
   int nest /* = 1 */,
@@ -198,6 +200,7 @@ void Configuration::parse (
         if (include != std::string::npos)
         {
           Path included (trim (line.substr (include + 7)));
+          auto builtin = _builtins.end ();
 
           do
           {
@@ -232,17 +235,24 @@ void Configuration::parse (
                 break;
               }
             }
-            if (!included.exists ())
+            if (included.exists ())
+              break;
+
+            // 4. Use the built-in contents for this name.
+            builtin = _builtins.find (included._data);
+            if (builtin == _builtins.end ())
               throw format (
                   "Could not find file in CWD, directory of config file or search paths '{1}'.",
                   included._data);
           }
           while (0);
 
-          if (!included.readable ())
+          if (builtin != _builtins.end ())
+            parse (builtin->second, nest + 1, search_paths);
+          else if (included.readable ())
+            load (included, nest + 1, search_paths);
+          else
             throw format ("Could not read include file '{1}'.", included._data);
-
-          load (included, nest + 1, search_paths);
         }
         else
           throw format ("Malformed entry '{1}' in config file.", line);
@@ -251,6 +261,13 @@ void Configuration::parse (
   }
 
   _dirty = true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Set the contents to use for 'include <name>' when no such file is found.
+void Configuration::setBuiltin (const std::string& name, const std::string& contents)
+{
+  _builtins[name] = contents;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
